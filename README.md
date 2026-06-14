@@ -24,7 +24,7 @@ By design, training runs for a **fixed 5-minute time budget** (wall clock, exclu
 
 ## Quick start
 
-**Requirements:** Apple Silicon Mac (M1/M2/M3/M4 with Metal/MPS support) or a single NVIDIA GPU, Python 3.10+, [uv](https://docs.astral.sh/uv/).
+**Requirements:** Apple Silicon Mac (M1/M2/M3/M4 with Metal/MPS support), Linux or Windows 11 WSL2 with a single NVIDIA GPU, Python 3.10+, [uv](https://docs.astral.sh/uv/).
 
 ```bash
 
@@ -43,7 +43,23 @@ uv run train.py
 
 If the above commands all work ok, your setup is working and you can go into autonomous research mode.
 
-**Platforms support**. This fork officially supports **macOS (Apple Silicon / MPS)** and CPU environments, while preserving the original NVIDIA GPU support. It removes the hardcoded dependency on FlashAttention-3, falling back to PyTorch's native Scaled Dot Product Attention (SDPA) with manual sliding window causal masking when needed. It also features MPS-specific optimizations (disabling unsupported `torch.compile` paths, lowering memory batch sizes for Metal bounds, and precisely casting optimizer states) allowing you to run autonomous research agents directly on your Mac!
+**Platforms support**. This fork officially supports **macOS (Apple Silicon / MPS)**, **Linux / Windows 11 WSL2 (NVIDIA CUDA)**, and CPU environments. It removes the hardcoded dependency on FlashAttention-3, falling back to PyTorch's native Scaled Dot Product Attention (SDPA) with manual sliding window causal masking when needed. It also features MPS-specific optimizations (disabling unsupported `torch.compile` paths, lowering memory batch sizes for Metal bounds, and precisely casting optimizer states) allowing you to run autonomous research agents directly on your Mac or Windows machine!
+
+## Windows 11 / WSL2 Setup
+
+If you are running on Windows 11 with an NVIDIA GPU via WSL2:
+
+1. Install the **Windows** NVIDIA driver (≥ 510) — do **not** install a separate CUDA toolkit inside WSL2; PyTorch ships its own.
+2. Ensure WSL2 is up to date: `wsl --update` in PowerShell.
+3. For best I/O performance, clone the repo and let the cache land on the Linux filesystem (`~/`) — **not** on `/mnt/c/`.
+4. Optionally bump WSL2 memory in `C:\Users\<you>\.wslconfig`:
+   ```ini
+   [wsl2]
+   memory=24GB
+   ```
+5. Then follow the normal Quick Start steps above — `uv sync`, `uv run prepare.py`, `uv run train.py`.
+
+> **VRAM note**: The default `DEVICE_BATCH_SIZE = 8` is tuned for 8 GB VRAM. The autonomous agent may try larger values experimentally; OOM runs are caught, logged as `crash`, and reverted automatically per `program.md`.
 
 ## Running the agent
 

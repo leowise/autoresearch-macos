@@ -7,6 +7,8 @@ Usage:
     python prepare.py --num-shards 8   # download only 8 shards (for testing)
 
 Data and tokenizer are stored in ~/.cache/autoresearch/.
+
+Platform support: macOS (Apple Silicon/MPS), Linux/WSL2 (NVIDIA CUDA), CPU fallback.
 """
 
 import os
@@ -23,16 +25,23 @@ import rustbpe
 import tiktoken
 import torch
 
-def verify_macos_env():
-    import sys
-    if sys.platform != "darwin":
-        raise RuntimeError(f"This script requires macOS with Metal. Detected platform: {sys.platform}")
-    if not torch.backends.mps.is_available():
-        raise RuntimeError("MPS (Metal Performance Shaders) is not available. Ensure you are running on Apple Silicon with a compatible PyTorch build.")
-    print("Environment verified: macOS detected with Metal (MPS) hardware acceleration available.")
+def detect_device():
+    """Detect best available device: CUDA > MPS > CPU."""
+    if torch.cuda.is_available():
+        device = "cuda"
+        name = torch.cuda.get_device_name(0)
+        vram_gb = torch.cuda.get_device_properties(0).total_memory / 1024**3
+        print(f"Device: CUDA — {name} ({vram_gb:.1f} GB VRAM)")
+    elif torch.backends.mps.is_available():
+        device = "mps"
+        print("Device: MPS (Apple Silicon Metal)")
+    else:
+        device = "cpu"
+        print("Device: CPU (no GPU acceleration available — training will be very slow)")
     print()
+    return device
 
-verify_macos_env()
+detect_device()
 
 # ---------------------------------------------------------------------------
 # Constants (fixed, do not modify)
